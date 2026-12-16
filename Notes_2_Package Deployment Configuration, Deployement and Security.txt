@@ -1,0 +1,158 @@
+SSIS Project Deployment, Catalog, and Security
+
+1. What is a Project in SSIS?
+A project is a container of multiple packages in SSIS.
+
+It is like a solution that can be deployed together on Testing or Production servers.
+
+A project contains:
+Packages
+Parameters
+Connection Managers
+Configurations
+
+Interview Tip:
+
+“A project allows us to manage and deploy multiple SSIS packages together, ensuring consistency and centralized management.”
+------------------------------------------------------------
+2. Project Deployment Model
+
+In the Project Deployment Model:
+Configuration is done using Parameters rather than package configurations.
+
+There are two types of parameters:
+
+A. Project Parameters
+Scope: All packages in the project
+Same value is shared across all packages
+Useful for global settings like DB connection string or file path
+
+Scenario:
+You have 5 packages in a project, all need to load data from the same folder path. You define a project parameter InputFolderPath, so all packages use it dynamically.
+
+B. Package Parameters
+Scope: Only the package in which it resides
+Values can vary per package
+
+Scenario:
+One package processes customer data, another processes order data. Both need a date parameter, but values differ per package. Use package parameters to provide the date for each package.
+
+Parameter Properties
+Property	Explanation
+Sensitive	Protect passwords or keys (default FALSE, set TRUE for secrets)
+Required	Must provide value at runtime (default FALSE)
+Description	Documentation for parameter purpose
+
+Interview Line:
+
+“Sensitive parameters prevent logging sensitive data in plain text, increasing security in production.”
+------------------------------------------------------------
+3. Using Parameters with Execute Package Task
+
+Parent package can pass parameter values to child packages using Execute Package Task.
+
+This allows dynamic value passing, enabling modular workflows.
+
+Scenario:
+
+Parent package passes ExecutionDate to multiple child packages, ensuring all ETL tasks for the same date are executed consistently.
+------------------------------------------------------------
+4. SSIS Catalog
+
+The SSIS Catalog (SSISDB) is a centralized storage and execution environment for project-deployed packages.
+“The SSIS Catalog simplifies deployment, execution, and monitoring of packages in a central location.”
+
+Features:
+Stores packages, parameters, configurations, and logs
+Supports environments for testing different scenarios
+Includes built-in execution runtime
+Logging options: None, Basic, Performance, Verbose, Runtime Lineage
+
+Environments in SSIS Catalog
+Used to test packages with different parameter values
+Helps in validating packages before moving to Production
+
+Two ways to reference environment variables:
+
+Type			Explanation
+Relative Reference	Package references variables in environment in the same folder
+Absolute Reference	Package references variables in environment in a different folder
+
+Scenario:
+Dev and Test environments have different DB servers. Using catalog environments, packages dynamically pick the correct server at runtime.
+------------------------------------------------------------
+5. Project and Package Security
+
+Security is multi-layered in SSIS:
+
+A. File System Security
+Windows provides built-in file and folder permissions
+Restricts who can access package files
+
+B. Encryption Options
+Protects sensitive data in packages:
+
+Option							Explanation
+Do Not Save Sensitive				Does not save sensitive information
+Encrypt Sensitive with User Key			Only the creating user can open sensitive data
+Encrypt Sensitive with Password			Password protects sensitive properties (like DB password)
+Encrypt All with User Key			Encrypts whole package (sensitive + non-sensitive) with user key
+Encrypt All with Password			Encrypts whole package with password
+
+Scenario:
+
+Protecting DB connection passwords so they cannot be exposed if the .dtsx file is copied.
+
+C. Variable and Parameter Security
+Property				Explanation
+IncludeInDebugDump (Parameter)	FALSE by default – sensitive values not included in debug logs
+IncludeInDebugDump (Variable)	TRUE by default – values included, can be set FALSE to hide
+
+Scenario:
+
+Production API keys stored in parameters with IncludeInDebugDump=FALSE, so debugging won’t leak secrets.
+
+D. SSIS Catalog Security
+
+Uses Windows Authentication
+Security can be applied at multiple levels:
+Folder
+Project
+Environment
+Optional: Package signing for digital signature validation
+
+Scenario:
+
+Only specific DBAs can execute packages in Production. Security is applied at the project and environment level in SSIS Catalog.
+------------------------------------------------------------
+6. Real-Time Scenarios in Production
+Scenario	How It Works
+Shared DB Connection	Project parameter holds connection string, shared across all packages
+Environment Testing	Dev, Test, Prod environments each have their own parameter values
+Sensitive Data	Passwords encrypted with EncryptSensitiveWithPassword option
+Modular Packages	Parent package passes runtime parameters to child packages
+Auditing & Logging	SSIS Catalog automatically stores execution logs for compliance
+Access Control	Folder and project permissions restrict package execution to authorized users
+------------------------------------------------------------
+7. Interview One-Liners
+
+Difference between Project and Package Parameter?
+
+Project parameter: shared across all packages; Package parameter: only for one package.
+
+Why use SSIS Catalog?
+
+Centralized execution, logging, and environment management for project-deployed packages.
+
+Why encrypt sensitive data?
+
+To protect passwords, API keys, and confidential info from unauthorized access.
+
+Difference between Relative and Absolute reference in environment?
+
+Relative references point to variables in the same folder, absolute reference points to variables in a different folder.
+
+💡 Pro Tip:
+Use a real-world scenario in your answer:
+
+“In a production ETL, we have a project with 5 packages: one for extracting customer data, one for orders, etc. The project parameter DBConnection points to the production server. In Test, we override it using SSIS Catalog environment variables. Sensitive info like passwords is encrypted. Only authorized users can execute packages, ensuring security.”
